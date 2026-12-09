@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f8f7fc">
+    <meta name="description" content="在浏览器里转动三阶魔方。支持拖拽、触屏、键盘、随机打乱与计时。">
+    <title>魔方实验室</title>
+    <link rel="icon" href="./icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="./style.css">
+    <script type="module" src="./app.mjs"></script>
+  </head>
+  <body>
+    <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.4 9a2.65 2.65 0 0 1 5.2.6c0 1.9-2.6 2-2.6 3.9m0 3.2h.01"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+      <symbol id="i-orbit" viewBox="0 0 24 24"><path d="M20.1 12.9c1.31 2 1.75 3.72.97 4.54-1.34 1.43-6-.56-10.42-4.46S3.7 4.66 5.04 3.23c.79-.84 2.74-.51 5 .64"/><circle cx="12" cy="12" r="7"/><path d="M3.5 17h.01M19 5h.01"/></symbol>
+      <symbol id="i-view" viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4m0 8v4h-4M4 16v4h4"/><path d="m12 8 3.5 2v4L12 16l-3.5-2v-4L12 8Z"/></symbol>
+      <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3.5 6.5h2c4.8 0 6.1 11 11 11H20m-3-3 3 3-3 3M3.5 17.5h2c1.1 0 2-.58 2.8-1.47m4.1-6.6c.95-1.7 2.13-2.93 4.1-2.93H20m-3-3 3 3-3 3"/></symbol>
+      <symbol id="i-undo" viewBox="0 0 24 24"><path d="m9 5-5 5 5 5m-5-5h10a5 5 0 0 1 0 10h-3"/></symbol>
+      <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 .8 6m-.8-6V5m0 5h5"/></symbol>
+      <symbol id="i-time" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></symbol>
+      <symbol id="i-moves" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Zm0 9v9m0-9 8-4.5M12 12 4 7.5"/></symbol>
+      <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="2.5"/><path d="M6.5 10h.01m3.66 0h.01m3.66 0h.01m3.66 0h.01m-10 4h7"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    </svg>
+    <header class="site-header">
+      <div class="header-inner">
+        <div class="brand">
+          <img src="./icon.svg" width="36" height="36" alt="">
+          <h1>魔方实验室</h1>
+        </div>
+        <nav class="mode-switch" id="mode-switch" aria-label="主要导航">
+          <button class="button" type="button" data-mode="free" aria-pressed="true">自由练习</button>
+          <button class="button" type="button" data-mode="tutorial" aria-pressed="false">教程模式</button>
+          <button class="button" type="button" data-mode="timer" aria-pressed="false">实体计时</button>
+          <a class="button" id="library-link" href="#formulas">公式库</a>
+        </nav>
+        <div class="header-tools">
+          <div class="size-switch" id="puzzle-size" role="group" aria-label="魔方阶数">
+            <button class="button" type="button" data-size="2" aria-pressed="false">二阶</button>
+            <button class="button" type="button" data-size="3" aria-pressed="true">三阶</button>
+            <button class="button" type="button" data-size="4" aria-pressed="false">四阶</button>
+          </div>
+          <button class="button help-button" id="help" type="button" aria-label="玩法说明">
+            <svg class="icon" aria-hidden="true"><use href="#i-help"/></svg><span>玩法说明</span>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main class="main" id="main" data-mode="free">
+      <div class="workspace" id="cube-workspace">
+        <section class="stage" id="stage" data-size="3" aria-label="三阶魔方操作区">
+          <div class="stage-header">
+            <div class="stage-tools">
+              <span class="cube-type" id="cube-type">3 × 3 × 3</span>
+              <button type="button" class="button view-button lesson-view" id="lesson-view" aria-pressed="false" hidden>看底面</button>
+            </div>
+            <div class="state" id="state" role="status"><svg class="icon"><use href="#i-check"/></svg><span id="state-text">已复原</span></div>
+          </div>
+          <div class="stage-glow"></div>
+          <div class="cube-shadow"></div>
+          <div class="scene" id="scene" aria-hidden="true">
+            <div class="cube" id="cube"></div>
+          </div>
+          <svg class="lesson-arrow" id="lesson-arrow" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" hidden>
+            <defs>
+              <marker id="lesson-arrowhead" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto">
+                <path d="M 2 2 L 12 7 L 2 12 L 4 7 Z"/>
+              </marker>
+            </defs>
+            <path class="lesson-layer-outline" id="lesson-layer-outline"/>
+            <path class="lesson-arrow-halo" id="lesson-arrow-halo"/>
+            <path class="lesson-arrow-line" id="lesson-arrow-line" marker-end="url(#lesson-arrowhead)"/>
+            <g class="lesson-arrow-label" id="lesson-arrow-label">
+              <rect x="-17" y="-10" width="34" height="20" rx="6"/>
+              <text id="lesson-arrow-text" text-anchor="middle" y="4.5"></text>
+            </g>
+          </svg>
+          <div class="stage-footer">
+            <div class="drag-hint" id="drag-hint">
+              <svg class="icon" aria-hidden="true"><use href="#i-orbit"/></svg>
+              <span class="mouse-orbit-hint">拖动空白处旋转视角</span>
+              <span class="touch-orbit-hint">拖动此处调整视角</span>
+            </div>
+            <p class="turn-hint" id="turn-hint" role="status" hidden></p>
+            <button type="button" class="button view-button" id="view"><svg class="icon"><use href="#i-view"/></svg>归正视角</button>
+          </div>
+        </section>
+        <aside class="controls" aria-label="魔方控制">
+          <section class="panel training" id="training-panel" aria-labelledby="practice-title">
+            <h2 id="practice-title">当前练习</h2>
+            <div class="metrics">
+              <div class="metric">
+                <span class="metric-label"><svg class="icon"><use href="#i-time"/></svg>用时</span>
+                <span class="metric-value" id="time" role="timer" aria-label="用时">00:00</span>
+              </div>
+              <div class="metric">
+                <span class="metric-label"><svg class="icon"><use href="#i-moves"/></svg>步数</span>
+                <span class="metric-value" id="moves" aria-label="步数">0</span>
+              </div>
+            </div>
+            <button class="button primary" id="shuffle" type="button"><svg class="icon"><use href="#i-shuffle"/></svg>随机打乱</button>
+            <div class="history-actions">
+              <button class="button secondary" id="undo" type="button" disabled><svg class="icon"><use href="#i-undo"/></svg>撤销</button>
+              <button class="button secondary" id="reset" type="button"><svg class="icon"><use href="#i-reset"/></svg>重置</button>
+            </div>
+            <button class="button secondary current-lesson" id="teach-current" type="button">用当前局面学 CFOP</button>
+          </section>
+          <section class="panel lesson-panel" id="lesson-panel" aria-labelledby="lesson-title" hidden>
+            <h2 id="lesson-title" tabindex="-1">三阶 CFOP 教程</h2>
+            <div class="lesson-sources" id="lesson-sources" role="group" aria-label="练习局面">
+              <button class="button" type="button" data-source="random" aria-pressed="false">随机打乱</button>
+              <button class="button" type="button" data-source="current" aria-pressed="false" title="使用自由练习里的局面">我的局面</button>
+              <button class="button" type="button" data-source="demo" aria-pressed="true">示范局面</button>
+            </div>
+            <div class="lesson-origin" id="lesson-origin" hidden>
+              <p id="lesson-grip"></p>
+              <div class="lesson-origin-actions">
+                <details>
+                  <summary>查看本局打乱公式</summary>
+                  <p id="lesson-scramble"></p>
+                </details>
+                <button class="button secondary" id="lesson-return-timer" type="button">返回计时</button>
+              </div>
+            </div>
+            <div class="lesson-stages" id="lesson-stages" role="group" aria-label="教程阶段"></div>
+            <div class="lesson-objective">
+              <h3 id="lesson-name"></h3>
+              <span class="lesson-count" id="lesson-count"></span>
+              <p id="lesson-objective"></p>
+            </div>
+            <div class="lesson-exercise" id="lesson-exercise">
+              <h4 id="lesson-task"></h4>
+              <div class="lesson-pieces" id="lesson-pieces" role="group" aria-label="本组要找的魔方块" hidden></div>
+              <p id="lesson-tip"></p>
+              <div class="formula" id="lesson-formula" role="group" aria-label="示范公式"></div>
+            </div>
+            <p class="lesson-feedback" id="lesson-feedback" role="status"></p>
+            <div class="lesson-actions" id="lesson-actions">
+              <button class="button primary" id="lesson-step" type="button">演示下一步</button>
+              <button class="button secondary" id="lesson-group" type="button" hidden>演示这一组</button>
+              <button class="button primary" id="lesson-replan" type="button" hidden>重新生成指引</button>
+            </div>
+            <div class="lesson-autoplay">
+              <button class="button secondary" id="lesson-auto" type="button">自动复原</button>
+              <label class="lesson-speed" for="lesson-speed">演示速度
+                <select id="lesson-speed">
+                  <option value="0.5">0.5×</option>
+                  <option value="1" selected>1×</option>
+                  <option value="1.5">1.5×</option>
+                  <option value="2">2×</option>
+                  <option value="3">3×</option>
+                </select>
+              </label>
+            </div>
+            <div class="history-actions">
+              <button class="button secondary" id="lesson-undo" type="button" disabled><svg class="icon"><use href="#i-undo"/></svg>撤销</button>
+              <button class="button secondary" id="lesson-retry" type="button"><svg class="icon"><use href="#i-reset"/></svg>重练本节</button>
+            </div>
+            <p class="lesson-note"><span id="lesson-orientation">以白底、黄顶跟练。</span>公式方向以归正视角为准。<br><kbd>U'</kbd> 是逆时针，<kbd>U2</kbd> 是转 180°。</p>
+          </section>
+          <section class="panel" id="formula-practice-panel" aria-labelledby="formula-practice-title" hidden>
+            <h2 id="formula-practice-title" tabindex="-1"></h2>
+            <p class="formula-practice-hint">以下是当前局面的复原公式，可以手动跟练或观看演示。</p>
+            <code class="case-formula" id="formula-practice-code"></code>
+            <div class="case-actions">
+              <button class="button secondary" id="formula-practice-demo" type="button">演示公式</button>
+              <button class="button secondary" id="formula-practice-reset" type="button">重置局面</button>
+              <button class="button secondary" id="formula-practice-exit" type="button">结束跟练</button>
+            </div>
+          </section>
+          <section class="panel turn-panel" aria-labelledby="turn-title">
+            <h2 id="turn-title">转动面</h2>
+            <div class="four-layer-controls" id="four-layer-controls" role="group" aria-label="四阶转层范围" hidden>
+              <button class="button" type="button" data-layer-kind="outer" aria-pressed="true">外层</button>
+              <button class="button" type="button" data-layer-kind="inner" aria-pressed="false">内层</button>
+              <button class="button" type="button" data-layer-kind="wide" aria-pressed="false">双层</button>
+            </div>
+            <div class="face-buttons" id="face-buttons">
+              <div class="face-control" data-face="U">
+                <span class="face-label"><span class="swatch"></span>上</span>
+                <div class="face-pair">
+                  <button type="button" class="button face-button" aria-label="上面顺时针转动">U</button>
+                  <button type="button" class="button face-button" data-inverse aria-label="上面逆时针转动">U'</button>
+                </div>
+              </div>
+              <div class="face-control" data-face="D">
+                <span class="face-label"><span class="swatch"></span>下</span>
+                <div class="face-pair">
+                  <button type="button" class="button face-button" aria-label="下面顺时针转动">D</button>
+                  <button type="button" class="button face-button" data-inverse aria-label="下面逆时针转动">D'</button>
+                </div>
+              </div>
+              <div class="face-control" data-face="L">
+                <span class="face-label"><span class="swatch"></span>左</span>
+                <div class="face-pair">
+                  <button type="button" class="button face-button" aria-label="左面顺时针转动">L</button>
+                  <button type="button" class="button face-button" data-inverse aria-label="左面逆时针转动">L'</button>
+                </div>
+              </div>
+              <div class="face-control" data-face="R">
+                <span class="face-label"><span class="swatch"></span>右</span>
+                <div class="face-pair">
+                  <button type="button" class="button face-button" aria-label="右面顺时针转动">R</button>
+                  <button type="button" class="button face-button" data-inverse aria-label="右面逆时针转动">R'</button>
+                </div>
+              </div>
+              <div class="face-control" data-face="F">
+                <span class="face-label"><span class="swatch"></span>前</span>
+                <div class="face-pair">
+                  <button type="button" class="button face-button" aria-label="前面顺时针转动">F</button>
+                  <button type="button" class="button face-button" data-inverse aria-label="前面逆时针转动">F'</button>
+                </div>
+              </div>
+              <div class="face-control" data-face="B">
+                <span class="face-label"><span class="swatch"></span>后</span>
+                <div class="face-pair">
+                  <button type="button" class="button face-button" aria-label="后面顺时针转动">B</button>
+                  <button type="button" class="button face-button" data-inverse aria-label="后面逆时针转动">B'</button>
+                </div>
+              </div>
+            </div>
+            <div class="keyboard-hint"><svg class="icon"><use href="#i-keyboard"/></svg><span>按字母键转动，<kbd>Shift</kbd> + 字母逆转</span></div>
+          </section>
+        </aside>
+      </div>
+      <section class="timer-practice" id="timer-practice" aria-labelledby="timer-heading" hidden>
+        <div class="panel scramble-panel">
+          <div class="scramble-heading">
+            <div>
+              <h2 id="timer-heading">三阶练习打乱</h2>
+              <p>从复原状态开始，白面朝上、绿面朝前。</p>
+            </div>
+            <div class="scramble-nav" role="group" aria-label="打乱公式操作">
+              <button class="button secondary" id="scramble-prev" type="button" disabled>上一条</button>
+              <button class="button secondary" id="scramble-next" type="button">下一条</button>
+              <button class="button secondary scramble-follow" id="scramble-follow" type="button">跟练这一局</button>
+            </div>
+          </div>
+          <div class="scramble-formula" id="scramble-formula" aria-label="打乱公式" aria-live="polite"></div>
+        </div>
+        <div class="timer-workspace">
+          <button class="practice-clock" id="practice-clock" type="button" aria-label="实体魔方计时区" aria-describedby="clock-hint" data-state="idle">
+            <span class="clock-phase" id="clock-phase" aria-live="polite">待开始</span>
+            <span class="clock-time" id="clock-time" role="timer" aria-label="复原用时">0.00</span>
+            <span class="clock-hint" id="clock-hint">长按空格或计时区，松手开始</span>
+          </button>
+          <section class="panel timer-records" aria-labelledby="records-heading">
+            <h2 id="records-heading">练习成绩</h2>
+            <div class="timer-metrics">
+              <div><span>本次</span><strong id="record-last">—</strong></div>
+              <div><span>最快</span><strong id="record-best">—</strong></div>
+              <div><span>ao5</span><strong id="record-ao5">—</strong></div>
+              <div><span>ao12</span><strong id="record-ao12">—</strong></div>
+            </div>
+            <div class="record-table-wrap" id="record-table-wrap" hidden>
+              <table class="record-table">
+                <caption>最近 20 次</caption>
+                <thead><tr><th scope="col">次数</th><th scope="col">用时</th><th scope="col">ao5</th><th scope="col">ao12</th></tr></thead>
+                <tbody id="record-rows"></tbody>
+              </table>
+            </div>
+            <p class="record-note" id="record-empty">完成一次复原后，成绩会出现在这里。</p>
+            <p class="record-note">ao5、ao12 取最近 5 次、12 次，去掉最快和最慢后求平均。</p>
+          </section>
+        </div>
+      </section>
+    </main>
+    <dialog class="help-dialog" id="help-dialog">
+      <div class="modal-heading">
+        <h2>玩法说明</h2>
+        <form method="dialog"><button type="submit" class="button icon-button" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button></form>
+      </div>
+      <dl>
+        <dt>观察魔方</dt><dd>用鼠标拖动空白处，或按住 Alt 拖动魔方来旋转视角。触屏时，拖动「拖动此处调整视角」可上下左右旋转，滑动空白处可滚动页面。</dd>
+        <dt>拖拽转层</dt><dd>沿方块边缘拖动彩色贴片，留意「松手转动」或「松手取消」提示。拖回起点再松手，或按 Esc，可以取消这次转动。</dd>
+        <dt>按钮和键盘</dt><dd>点击 U 或按 U 键可顺时针转动上面。点击 U' 或按 Shift + U 可逆时针转动。D、L、R、F、B 同样适用。</dd>
+        <dt>开始练习</dt><dd>点击「随机打乱」，第一步开始计时。六个面恢复到各自颜色后，计时自动停止。按 Ctrl+Z 或 ⌘+Z 可以撤销。</dd>
+        <dt>切换阶数</dt><dd>在右上角选择二阶、三阶或四阶。各阶的自由练习局面和计时成绩分别保留。</dd>
+        <dt>四阶转层</dt><dd>拖动贴片可转对应的一层。也可以先选「外层」「内层」或「双层」，再点面按钮或按对应字母键。例如 R 转右外层，2R 只转右内层，Rw 转右边两层。</dd>
+        <dt>教程与公式库</dt><dd>二阶和三阶有分步教程。四阶先拼中心、配棱，再按三阶复原。打开任一阶公式库，点「跟练」即可载入局面并观看公式演示。<a href="https://ws.binghamton.edu/fridrich/system.html" target="_blank" rel="noopener noreferrer">三阶 CFOP 方法参考</a></dd>
+        <dt>实体计时</dt><dd>按页面公式打乱手里的魔方。长按空格或计时区，等到就绪后松手开始。复原后按空格或轻点计时区结束。</dd>
+      </dl>
+    </dialog>
+    <main class="main case-library" id="formulas" aria-labelledby="case-library-title" hidden>
+      <header class="case-library-header">
+        <h2 id="case-library-title" tabindex="-1">魔方公式库</h2>
+        <div class="case-library-tabs case-library-sizes" id="case-library-sizes" role="group" aria-label="公式库阶数">
+          <button class="button" type="button" data-size="2" aria-pressed="false">二阶</button>
+          <button class="button" type="button" data-size="3" aria-pressed="true">三阶</button>
+          <button class="button" type="button" data-size="4" aria-pressed="false">四阶</button>
+        </div>
+        <div class="case-library-controls">
+          <div class="case-library-tabs" id="case-library-tabs" role="group" aria-label="公式阶段">
+            <button class="button" type="button" data-type="OLL" aria-pressed="true">OLL · 57</button>
+            <button class="button" type="button" data-type="PLL" aria-pressed="false">PLL · 21</button>
+          </div>
+          <input id="case-library-search" type="search" aria-label="搜索局面或公式" placeholder="搜索编号、形状或公式" autocomplete="off">
+          <select id="case-library-group" aria-label="按形状筛选"></select>
+        </div>
+        <div class="case-library-meta">
+          <p id="case-library-count" role="status"></p>
+          <p id="case-front-note"></p>
+          <p id="pll-arrow-legend" class="case-arrow-legend" hidden>外侧短线标出已归位的块，箭头指向待换位块的归位位置。</p>
+        </div>
+        <details class="case-notation" id="case-library-guide">
+          <summary>复原玩法</summary>
+          <div class="case-notation-body">
+            <ol class="case-guide-steps" id="case-guide-steps"></ol>
+            <button class="button secondary case-play-size" id="case-play-size" type="button">打开自由练习</button>
+          </div>
+        </details>
+        <details class="case-notation" id="case-notation">
+          <summary>公式符号说明</summary>
+          <div class="case-notation-body">
+            <p>把顶层朝上，按局面图确定正面 F。顺逆时针都以正对对应的面为准，包括底面和背面。图中紫色标出要转的层，点图可播放。</p>
+            <div class="case-notation-layout">
+              <section class="notation-player" aria-labelledby="notation-player-title">
+                <div class="notation-player-heading">
+                  <h3 id="notation-player-title">转法演示</h3>
+                  <button type="button" class="button secondary notation-reset">复位</button>
+                </div>
+                <div class="notation-stage" aria-hidden="true">
+                  <div class="scene notation-scene"><div class="cube notation-cube"></div></div>
+                </div>
+                <div class="notation-variants" role="group" aria-label="当前符号的四种转法">
+                  <button type="button" class="case-notation-symbol" aria-pressed="false">R</button>
+                  <button type="button" class="case-notation-symbol" aria-pressed="false">R'</button>
+                  <button type="button" class="case-notation-symbol" aria-pressed="false">R2</button>
+                  <button type="button" class="case-notation-symbol" aria-pressed="false">R2'</button>
+                </div>
+                <p class="notation-status" role="status">点任意符号播放。</p>
+              </section>
+              <div class="notation-reference">
+                <table class="notation-chart" aria-label="各层转动方向对照表">
+                  <thead>
+                    <tr>
+                      <th scope="col">转动范围</th>
+                      <th scope="col">顺时针<span>90°</span></th>
+                      <th scope="col">逆时针<span>90°</span></th>
+                      <th scope="col">顺时针<span>180°</span></th>
+                      <th scope="col">逆时针<span>180°</span></th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+            <p>小写符号表示双层转，<code>f</code> 和 <code>Fw</code> 是同一个动作。顺转和逆转 180° 的路线相反，转完的位置相同。逆转半圈也可写作 <code>F'2</code>，表中统一用 <code>F2'</code>。</p>
+            <p>四阶公式用 <code>Rw</code> 表示右侧双层，用 <code>2R</code> 表示只转右内层。<code>2R2</code> 是右内层转 180°。字母前的 <code>2</code> 表示层，字母后的 <code>2</code> 表示角度。</p>
+          </div>
+        </details>
+      </header>
+      <div class="case-grid" id="case-grid"></div>
+      <p class="case-empty" id="case-empty" hidden>没有找到符合条件的局面。</p>
+      <footer class="case-library-note">
+        <div data-library-source="2" hidden><a href="https://jperm.net/algs/2x2/oll" target="_blank" rel="noopener noreferrer">二阶 OLL 参考</a><a href="https://jperm.net/algs/2x2/pbl" target="_blank" rel="noopener noreferrer">二阶 PBL 参考</a></div>
+        <div data-library-source="4" hidden><a href="https://jperm.net/4x4" target="_blank" rel="noopener noreferrer">四阶降阶参考</a><a href="https://www.cubeskills.com/tutorials/beginners-method-for-solving-the-4x4-cube" target="_blank" rel="noopener noreferrer">四阶配棱与奇偶参考</a></div>
+        <div data-library-source="3">
+        <p>顶面已经全黄时，直接进入 PLL。顶层四边已各自成条时，转 U、U′ 或 U2 对齐即可。</p>
+        <a href="https://github.com/andyjudson/cfop" target="_blank" rel="noopener noreferrer">公式来源</a>
+        <a href="https://speedcubedb.com/a/3x3/OLL" target="_blank" rel="noopener noreferrer">OLL 社区票数</a>
+        <a href="https://speedcubedb.com/a/3x3/PLL" target="_blank" rel="noopener noreferrer">PLL 社区票数</a>
+        <a href="https://www.jperm.net/algs/oll" target="_blank" rel="noopener noreferrer">OLL 编号对照</a>
+        <a href="https://www.jperm.net/algs/pll" target="_blank" rel="noopener noreferrer">PLL 编号对照</a>
+        </div>
+      </footer>
+      <p class="sr-only" id="case-copy-status" role="status"></p>
+    </main>
+    <dialog class="case-dialog" id="case-dialog" aria-labelledby="case-dialog-title" aria-describedby="case-dialog-note">
+      <header class="case-dialog-header">
+        <div class="modal-heading">
+          <h2 id="case-dialog-title"></h2>
+          <form method="dialog"><button type="submit" class="button icon-button" aria-label="关闭" autofocus><svg class="icon"><use href="#i-close"/></svg></button></form>
+        </div>
+        <p id="case-dialog-note">按社区票数排列。每套公式直接从旁边的图起手，F 表示正面。</p>
+        <p id="case-dialog-arrow-legend" class="case-arrow-legend" hidden>外侧短线标出已归位的块，箭头标出待换位的块。</p>
+      </header>
+      <ol class="case-variants" id="case-dialog-list"></ol>
+      <p class="sr-only" id="case-dialog-status" role="status"></p>
+    </dialog>
+  </body>
+</html>
